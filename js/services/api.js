@@ -12,7 +12,8 @@ async function http(path,{method='GET',body,public:isPublic=false}={}){
  }catch(e){throw new Error(`Não foi possível conectar ao servidor (${API_URL}). Verifique se o back-end está rodando.`)}
  const data=res.status===204?null:await res.json().catch(()=>null);
  if(res.status===401&&!isPublic){
-  auth.toLogin();return new Promise(()=>{});
+  if(session&&auth.isDemo(session)){auth.clear();location.reload()}else auth.toLogin();
+  return new Promise(()=>{});
  }
  if(!res.ok)throw new Error(data&&data.message||`Erro ${res.status} ao acessar a API.`);
  return data;
@@ -20,6 +21,7 @@ async function http(path,{method='GET',body,public:isPublic=false}={}){
 const query=params=>{const q=new URLSearchParams(Object.entries(params).filter(([,v])=>v!=null&&v!==''));return q.toString()?`?${q}`:''};
 
 const api={
+ demo:role=>http('/auth/demo',{method:'POST',body:{role},public:true}),
  login:(email,password)=>http('/auth/login',{method:'POST',body:{email,password},public:true}),
  getMe:()=>http('/me'),
  updateMe:name=>http('/me',{method:'PUT',body:{name}}),

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.ecosense.api.ApiDtos.DemoRequest;
 import br.com.ecosense.api.ApiDtos.LoginRequest;
 import br.com.ecosense.api.ApiDtos.PasswordChange;
 import br.com.ecosense.api.ApiDtos.ProfileUpdate;
@@ -31,6 +32,11 @@ public class AuthController {
     @PostMapping("/auth/login")
     public Session login(@Valid @RequestBody LoginRequest body) {
         return users.login(body.email(), body.password());
+    }
+
+    @PostMapping("/auth/demo")
+    public Session demo(@RequestBody(required = false) DemoRequest body) {
+        return users.demo(body == null ? null : body.role());
     }
 
     @GetMapping("/me")

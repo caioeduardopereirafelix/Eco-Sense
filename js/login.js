@@ -3,7 +3,7 @@
  const next=auth.safeNext(new URLSearchParams(location.search).get('next')||'');
  const target=s=>next&&next.includes('/admin/')===auth.isAdmin(s)?next:auth.home(s);
  const current=auth.get();
- if(current){location.replace(target(current));return}
+ if(current&&!auth.isDemo(current)){location.replace(target(current));return}
 
  const form=document.getElementById('login'),err=document.getElementById('err'),btn=document.getElementById('go');
  document.getElementById('email').focus();

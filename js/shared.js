@@ -79,13 +79,27 @@ function showWho(){const s=auth.get(),el=$('#who');if(!s||!el)return;
  el.textContent=s.user.role==='ADMIN'&&s.user.name!==label?`${s.user.name} · ${label}`:s.user.name;
  el.title=s.user.email}
 
-function startApp(NAV,pages,{staticPages=[],role}={}){
+async function startApp(NAV,pages,{staticPages=[],role}={}){
+ try{await auth.ensure(role)}
+ catch(e){V.innerHTML=`<div class="banner" role="alert">${esc(e.message)}</div>`;return}
  const session=auth.require(role);
  if(!session)return;
+ const demo=auth.isDemo(session);
+ if(demo){
+  const admin=role==='ADMIN';
+  document.querySelector('main').insertAdjacentHTML('afterbegin',`<div class="demo-bar" role="navigation" aria-label="Trocar visão da demonstração">
+   <span class="demo-tag">Demonstração</span>
+   <div class="demo-tabs"><a href="${auth.url('index.html')}" data-demo="USER"${admin?'':' class="on" aria-current="page"'}>Portal do cliente</a><a href="${auth.url('admin/')}" data-demo="ADMIN"${admin?' class="on" aria-current="page"':''}>Painel admin</a></div></div>`);
+  document.querySelectorAll('[data-demo]').forEach(a=>a.onclick=async e=>{
+   e.preventDefault();if(a.classList.contains('on'))return;
+   try{await auth.demo(a.dataset.demo)}catch(err){alert(err.message);return}
+   location.href=a.href});
+ }
  $('#nav').innerHTML=NAV.map(([k,n])=>`<a href="#${k}" data-k="${k}">${n}</a>`).join('');
  $('#theme').insertAdjacentHTML('beforebegin','<span class="upd mu" id="upd" role="status" aria-live="off"></span>');
- $('#theme').insertAdjacentHTML('afterend','<button class="pill" id="logout" title="Encerrar a sessão">Sair</button>');
- $('#logout').onclick=()=>auth.logout();
+ if(demo)$('#theme').insertAdjacentHTML('afterend',`<a class="pill" href="${auth.url('login.html')}" title="Entrar com uma conta real">Entrar</a>`);
+ else{$('#theme').insertAdjacentHTML('afterend','<button class="pill" id="logout" title="Encerrar a sessão">Sair</button>');
+  $('#logout').onclick=()=>auth.logout()}
  showWho();
  let navToken=0;
  for(const name of Object.keys(api)){
