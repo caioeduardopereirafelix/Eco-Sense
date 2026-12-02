@@ -92,6 +92,16 @@ public class UserService implements ApplicationRunner {
         return session(user);
     }
 
+    @Transactional
+    public Session demo(String role) {
+        boolean admin = UserEntity.ADMIN.equalsIgnoreCase(role);
+        String email = admin ? AuthUser.DEMO_ADMIN_EMAIL : AuthUser.DEMO_USER_EMAIL;
+        UserEntity user = users.findByEmailIgnoreCase(email).orElseGet(() -> users.save(newEntity(
+                admin ? "Visitante (administrador)" : "Visitante (cliente)", email,
+                admin ? UserEntity.ADMIN : UserEntity.USER, randomPassword())));
+        return session(user);
+    }
+
     @Transactional(readOnly = true)
     public UserInfo me(AuthUser current) {
         return toInfo(entity(current.id()));

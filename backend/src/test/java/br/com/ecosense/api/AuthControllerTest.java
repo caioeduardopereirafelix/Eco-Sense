@@ -175,4 +175,33 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Você não pode alterar o seu próprio perfil."));
     }
+
+    @Test
+    void demonstracaoEntraSemSenhaMasNaoAlteraCadastros() throws Exception {
+        String body = anon.perform(post("/api/auth/demo").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("ADMIN"))
+                .andExpect(jsonPath("$.user.email").value("demo.admin@ecosense.local"))
+                .andReturn().getResponse().getContentAsString();
+        MockMvc demo = TestAuth.as(ctx, JsonPath.read(body, "$.token"));
+        demo.perform(get("/api/devices")).andExpect(status().isOk());
+        demo.perform(get("/api/users")).andExpect(status().isOk());
+        demo.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"X\",\"email\":\"x@teste.local\",\"role\":\"ADMIN\",\"password\":\"senha-x-123\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Indisponível no modo demonstração."));
+        demo.perform(delete("/api/devices/TEST-01")).andExpect(status().isForbidden());
+        demo.perform(put("/api/me").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Outro\"}"))
+                .andExpect(status().isForbidden());
+
+        String cliente = anon.perform(post("/api/auth/demo").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"USER\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("USER"))
+                .andReturn().getResponse().getContentAsString();
+        MockMvc user = TestAuth.as(ctx, JsonPath.read(cliente, "$.token"));
+        user.perform(get("/api/users")).andExpect(status().isForbidden());
+        user.perform(get("/api/maintenance-requests")).andExpect(status().isOk());
+    }
 }

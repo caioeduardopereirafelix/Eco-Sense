@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -39,7 +40,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/demo").permitAll()
                         .requestMatchers("/api/users/**").hasRole(UserEntity.ADMIN)
                         .requestMatchers("/api/thingspeak/**").hasRole(UserEntity.ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/devices/*/settings").hasRole(UserEntity.ADMIN)
@@ -60,6 +61,7 @@ public class SecurityConfig {
                                 error(res, json, HttpServletResponse.SC_UNAUTHORIZED, "Faça login para continuar."))
                         .accessDeniedHandler((req, res, ex) ->
                                 error(res, json, HttpServletResponse.SC_FORBIDDEN, "Acesso restrito a administradores.")));
+        http.addFilterAfter(new DemoGuard(json), AuthorizationFilter.class);
         return http.build();
     }
 
@@ -90,7 +92,7 @@ public class SecurityConfig {
         };
     }
 
-    private static void error(HttpServletResponse res, ObjectMapper json, int status, String message) throws IOException {
+    static void error(HttpServletResponse res, ObjectMapper json, int status, String message) throws IOException {
         res.setStatus(status);
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);
         res.setCharacterEncoding("UTF-8");

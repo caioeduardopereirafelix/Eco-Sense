@@ -67,6 +67,8 @@ public final class ApiDtos {
             @NotBlank(message = "Informe o e-mail.") String email,
             @NotBlank(message = "Informe a senha.") String password) {}
 
+    public record DemoRequest(String role) {}
+
     public record UserInfo(long id, String name, String email, String role, Instant createdAt) {}
 
     public record Session(String token, Instant expiresAt, UserInfo user) {}
